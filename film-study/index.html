@@ -1082,7 +1082,7 @@
         localSubmitted = !!draft.submitted;
         var vals = draft.values || {};
         localTyped = Object.keys(vals).some(function (id) {
-          if (id === "bestMetric" || id === "weakestMetric" || id === "focusMetric") return false;
+          if (["bestMetric","weakestMetric","focusMetric","freeVsAt","freeOpp","freeDate","noShots"].indexOf(id) >= 0) return false;
           return String(vals[id] || "").trim() !== "";
         });
       }
