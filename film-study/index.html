@@ -979,7 +979,7 @@
   // successful submit the same copy is kept and marked submitted; reopening
   // that game reloads it for editing, and saving updates the same backend
   // row (the submit flow replaces by key) instead of a new submission.
-  var DRAFT_PREFIX = "gyreneFilmDraft|";
+  var DRAFT_PREFIX = "gyreneFilmDraft2|";
   var GAME_KEY_PREFIX = "gyreneFilmGame|";
   var draftSubmitted = false;
 
@@ -1091,6 +1091,8 @@
       playerName: session.name,
       key: game.date + "|" + session.name
     }).then(function (data) {
+      var now = selectedGame();
+      if (!now || now.label !== game.label) return; // player switched games; stale response
       var rows = data && data.rows;
       if (!rows || !rows.length) return;
       if (localTyped && !localSubmitted && !force) {
@@ -1441,7 +1443,10 @@
       loadSubmitted();
     });
     $("playerView").addEventListener("input", saveDraft);
-    $("playerView").addEventListener("change", saveDraft);
+    $("playerView").addEventListener("change", function (e) {
+      if (e.target && e.target.id === "gameSelect") return;
+      saveDraft();
+    });
     window.addEventListener("pagehide", saveDraft);
 
     $("submitBtn").addEventListener("click", doSubmit);
