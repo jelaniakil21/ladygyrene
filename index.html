@@ -386,7 +386,7 @@
           <!-- Re-verify box: shown when the session was restored on this device
                and the passcode isn't in memory for this visit. -->
           <div id="coachVerify" class="hidden">
-            <p class="muted" style="margin-top:0;">For your privacy, your passcode isn't kept on this device. Enter it once more to load the team's results — you won't be signed out.</p>
+            <p class="muted" style="margin-top:0;">Enter your coach passcode once more. It will be saved on this device for your 30-day sign-in, so results load automatically until you sign out.</p>
             <label class="small muted" for="verifyInput">Coach passcode</label>
             <input id="verifyInput" class="verify-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" />
             <div id="verifyError" class="alert error hidden" role="alert"></div>
@@ -456,10 +456,11 @@
         ];
 
         var SESSION_KEY = "gyrene_session_v1";
+        var COACH_PASS_KEY = "gyrene_coach_passcode_v1";
         var ANSWERS_PREFIX = "gyrene_answers_v1_";
 
-        // In-memory only — the passcode is never written to device storage.
-        var livePasscode = null;
+        // Coach passcode is saved on this device for the 30-day session; player passcodes are not saved.
+        var livePasscode = null; // coach passcode is kept on this device for the 30-day session, cleared on sign out
         var session = null; // { name, jersey, role, expiresAt }
 
         // ---------- helpers ----------
@@ -531,6 +532,40 @@
         function clearSession() {
           try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
         }
+        function saveCoachPasscode(code) {
+          if (!session || !/coach/i.test(session.role || "") || !code) return;
+          try {
+            var expiresAt = session.expiresAt;
+            var existing = JSON.parse(localStorage.getItem(COACH_PASS_KEY) || "null");
+            if (existing && existing.name === session.name && existing.role === session.role &&
+                existing.passcode === code && existing.expiresAt > expiresAt) {
+              expiresAt = existing.expiresAt;
+            }
+            localStorage.setItem(COACH_PASS_KEY, JSON.stringify({
+              name: session.name,
+              role: session.role,
+              passcode: code,
+              expiresAt: expiresAt
+            }));
+          } catch (e) {}
+        }
+        function loadCoachPasscode() {
+          try {
+            var raw = localStorage.getItem(COACH_PASS_KEY);
+            if (!raw || !session || !/coach/i.test(session.role || "")) return null;
+            var saved = JSON.parse(raw);
+            if (!saved || saved.name !== session.name || saved.role !== session.role ||
+                !/^\d{4}$/.test(saved.passcode || "") || Date.now() > saved.expiresAt ||
+                Date.now() > session.expiresAt) {
+              localStorage.removeItem(COACH_PASS_KEY);
+              return null;
+            }
+            return saved.passcode;
+          } catch (e) { return null; }
+        }
+        function clearCoachPasscode() {
+          try { localStorage.removeItem(COACH_PASS_KEY); } catch (e) {}
+        }
 
         // ---------- view switching ----------
         function showSignin() {
@@ -538,7 +573,8 @@
         }
         function showApp() {
           hide($("signinView")); show($("sessionBar"));
-          $("sessionWho").textContent = session.name + (session.jersey ? "  ·  #" + session.jersey : "") + "  ·  " + session.role;
+          $("sessionWho").textContent = session.name + (session.jersey ? "  ·  #" + session.jersey : "") +
+            (session.role && session.role !== session.name ? "  ·  " + session.role : "");
           var exp = new Date(session.expiresAt);
           $("sessionUntil").textContent = "Signed in on this device until " + exp.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
           if (/coach/i.test(session.role)) {
@@ -603,6 +639,8 @@
                 expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
               };
               saveSession(session);
+              if (/coach/i.test(session.role)) saveCoachPasscode(code);
+              else clearCoachPasscode();
               pin = ""; renderPin();
               showApp();
             } else {
@@ -624,6 +662,7 @@
 
         $("signOutBtn").addEventListener("click", function () {
           clearSession();
+          clearCoachPasscode();
           session = null;
           livePasscode = null;
           pin = ""; renderPin();
@@ -788,11 +827,12 @@
         function initCoach() {
           $("coachDate").value = todayStr();
           hide($("coachError")); hide($("coachResults"));
+          if (!livePasscode) livePasscode = loadCoachPasscode();
           if (livePasscode) {
             hide($("coachVerify")); show($("coachMain"));
             loadCoachDay();
           } else {
-            // Session restored from device storage: passcode isn't kept, ask once for this visit.
+            // Session started before coach passcodes were saved: ask once, then save for this session.
             show($("coachVerify")); hide($("coachMain"));
             $("verifyInput").value = "";
             hide($("verifyError"));
@@ -808,6 +848,7 @@
             return;
           }
           livePasscode = code;
+          saveCoachPasscode(code);
           hide($("coachVerify")); show($("coachMain"));
           loadCoachDay();
         });
@@ -828,6 +869,7 @@
             $("coachLoadBtn").disabled = false;
             if (!data || !data.found) {
               livePasscode = null;
+              clearCoachPasscode();
               var e = $("coachError");
               e.textContent = "That passcode isn't a coach passcode. Sign out and sign in with a coach passcode, or verify again.";
               show(e);
