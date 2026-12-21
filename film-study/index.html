@@ -1042,7 +1042,8 @@
             if (el) {
               if (el.type === "checkbox") el.checked = draft.values[id] === "1";
               else el.value = draft.values[id];
-              restored = true;
+              if (id !== "bestMetric" && id !== "weakestMetric" && id !== "focusMetric" &&
+                  String(draft.values[id] || "").trim() !== "") restored = true;
             }
           });
           draftSubmitted = !!draft.submitted;
@@ -1086,6 +1087,7 @@
         });
       }
     } catch (e) {}
+    $("draftNote").textContent = "Loading your submitted answers for " + game.label + "…";
     postJson(FLOW_PLAYER_RECALL, {
       passcode: livePasscode,
       playerName: session.name,
@@ -1094,7 +1096,11 @@
       var now = selectedGame();
       if (!now || now.label !== game.label) return; // player switched games; stale response
       var rows = data && data.rows;
-      if (!rows || !rows.length) return;
+      if (!rows || !rows.length) {
+        $("draftNote").textContent =
+          "No submitted answers found for " + game.label + ". If you already submitted this game, tell Coach.";
+        return;
+      }
       if (localTyped && !localSubmitted && !force) {
         $("draftNote").textContent =
           "Draft restored — your answers were saved on this phone. (A submitted version also exists for this game.)";
@@ -1105,7 +1111,7 @@
       // If the player started typing while loading, don't overwrite them.
       var typed = false;
       draftFields().forEach(function (el) {
-        if (el.id !== "gameSelect" && el.tagName !== "SELECT" && el.value.trim() !== "") typed = true;
+        if (el.id !== "gameSelect" && el.tagName !== "SELECT" && el.type !== "checkbox" && el.value.trim() !== "") typed = true;
       });
       if (typed && !force) return;
       var row = rows[rows.length - 1];
@@ -1154,7 +1160,13 @@
       $("submitBtn").textContent = "Save changes";
       $("draftNote").textContent =
         "You already submitted this game — your answers are loaded above. Edit anything and tap Save changes.";
-    }).catch(function () {});
+    }).catch(function () {
+      var now = selectedGame();
+      if (now && now.label === game.label) {
+        $("draftNote").textContent =
+          "Couldn't load your submitted answers for " + game.label + ". Check your connection, then switch games and back.";
+      }
+    });
   }
   function restoreLastGame() {
     if (!session || isCoach(session)) return;
