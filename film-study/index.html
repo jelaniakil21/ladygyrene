@@ -376,7 +376,7 @@
 
     <div id="coachPassCard" class="card hidden">
       <h2>Coach passcode</h2>
-      <p class="muted" style="margin:0;">For your privacy, your passcode isn't kept on this device. Enter it once more to load the team's answers — you won't be signed out.</p>
+      <p class="muted" style="margin:0;">Enter your coach passcode once more. It will be saved on this device for your 30-day sign-in, so answers load automatically until you sign out.</p>
       <label for="coachPassInput">Coach passcode</label>
       <input id="coachPassInput" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" placeholder="••••">
       <button id="coachPassBtn" class="btn secondary" type="button">Continue</button>
@@ -422,6 +422,7 @@
   var FLOW_PLAYER_RECALL = "https://default7f4bc07bd9b543c4a1d6bce6601879.73.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/02/workflows/fbbad75bdefd4de7a44a9e029ff9330e/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ZRwWvlU3tMk-ZEDewcagVdcZxXmhf2kiSP6y_f_uKTQ"; // paste "Gyrene - Player Film Recall" URL here
 
   var SESSION_KEY = "gyreneFilmSession";
+  var COACH_PASS_KEY = "gyrene_coach_passcode_v1";
   var SESSION_DAYS = 30;
 
   var GAMES = [
@@ -493,7 +494,7 @@
   ];
 
   var session = null;      // { name, jersey, role, exp } — never holds the passcode
-  var livePasscode = null; // in memory only, for coach recall this visit
+  var livePasscode = null; // coach passcode is kept on this device for the 30-day session, cleared on sign out
   var coachMode = "game";
   var submitting = false;
 
@@ -577,6 +578,40 @@
   function clearSession() {
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
   }
+  function saveCoachPasscode(code) {
+    if (!session || !isCoach(session) || !code) return;
+    try {
+      var expiresAt = session.exp;
+      var existing = JSON.parse(localStorage.getItem(COACH_PASS_KEY) || "null");
+      if (existing && existing.name === session.name && existing.role === session.role &&
+          existing.passcode === code && existing.expiresAt > expiresAt) {
+        expiresAt = existing.expiresAt;
+      }
+      localStorage.setItem(COACH_PASS_KEY, JSON.stringify({
+        name: session.name,
+        role: session.role,
+        passcode: code,
+        expiresAt: expiresAt
+      }));
+    } catch (e) {}
+  }
+  function loadCoachPasscode() {
+    try {
+      var raw = localStorage.getItem(COACH_PASS_KEY);
+      if (!raw || !session || !isCoach(session)) return null;
+      var saved = JSON.parse(raw);
+      if (!saved || saved.name !== session.name || saved.role !== session.role ||
+          !/^\d{4}$/.test(saved.passcode || "") || Date.now() > saved.expiresAt ||
+          Date.now() > session.exp) {
+        localStorage.removeItem(COACH_PASS_KEY);
+        return null;
+      }
+      return saved.passcode;
+    } catch (e) { return null; }
+  }
+  function clearCoachPasscode() {
+    try { localStorage.removeItem(COACH_PASS_KEY); } catch (e) {}
+  }
 
   function isCoach(s) {
     return s && typeof s.role === "string" && s.role.indexOf("Coach") !== -1;
@@ -588,7 +623,8 @@
       hide($("playerView"));
       show($("coachView"));
       $("coachWho").innerHTML = esc(session.name);
-      if (livePasscode) { hide($("coachPassCard")); }
+      if (!livePasscode) livePasscode = loadCoachPasscode();
+      if (livePasscode) { hide($("coachPassCard")); doLoad(); }
       else { show($("coachPassCard")); }
     } else {
       hide($("coachView"));
@@ -669,8 +705,10 @@
         role: data.role,
         exp: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
       };
-      livePasscode = code; // memory only — never saved to the device
+      livePasscode = code;
       saveSession(session);
+      if (isCoach(session)) saveCoachPasscode(code);
+      else clearCoachPasscode();
       pin = ""; renderPin();
       enterApp();
     }).catch(function () {
@@ -1256,6 +1294,7 @@
       hide($("loadLoading"));
       if (!data || !data.found) {
         livePasscode = null;
+        clearCoachPasscode();
         show($("coachPassCard"));
         err.textContent = "That passcode isn't a coach passcode. Enter it again above, or sign out and sign in with a coach passcode.";
         show(err);
@@ -1330,6 +1369,7 @@
         session = null;
         livePasscode = null;
         clearSession();
+        clearCoachPasscode();
         pin = ""; renderPin();
         hide($("signinError"));
         hide($("playerView"));
@@ -1361,6 +1401,7 @@
         return;
       }
       livePasscode = code;
+      saveCoachPasscode(code);
       $("coachPassInput").value = "";
       hide($("coachPassCard"));
       doLoad();
