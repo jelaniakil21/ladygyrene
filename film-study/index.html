@@ -979,9 +979,22 @@
   // successful submit the same copy is kept and marked submitted; reopening
   // that game reloads it for editing, and saving updates the same backend
   // row (the submit flow replaces by key) instead of a new submission.
-  var DRAFT_PREFIX = "gyreneFilmDraft2|";
+  var DRAFT_PREFIX = "gyreneFilmDraft3|";
+  var OLD_DRAFT_PREFIX = "gyreneFilmDraft2|";
   var GAME_KEY_PREFIX = "gyreneFilmGame|";
   var draftSubmitted = false;
+  // Label of the game whose answers are currently in the form. Drafts may
+  // only be saved while the dropdown still names that same game: changing
+  // the dropdown fires "input" before "change", and without this guard the
+  // previous game's answers get saved under the new game's draft key.
+  var formGameLabel = null;
+  var ANSWER_EXEMPT = ["bestMetric","weakestMetric","focusMetric","freeVsAt","freeOpp","freeDate","noShots"];
+  function draftHasTypedAnswers(values) {
+    return Object.keys(values || {}).some(function (id) {
+      if (ANSWER_EXEMPT.indexOf(id) >= 0) return false;
+      return String(values[id] || "").trim() !== "";
+    });
+  }
 
   function draftFields() {
     return document.querySelectorAll(
@@ -996,6 +1009,13 @@
   function saveDraft() {
     var key = draftKey();
     if (!key) return;
+    var game = selectedGame();
+    if (!game) return;
+    if ($("gameSelect").value === "__free__") {
+      formGameLabel = game.label; // label changes as opponent/date are typed
+    } else if (game.label !== formGameLabel) {
+      return; // dropdown moved before the form was restored for the new game
+    }
     var values = {};
     draftFields().forEach(function (el) {
       if (el.id && el.id !== "gameSelect") values[el.id] = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value;
@@ -1025,6 +1045,9 @@
   }
   function restoreDraft() {
     draftSubmitted = false;
+    hide($("loadSubmittedBtn"));
+    var gameNow = selectedGame();
+    formGameLabel = gameNow ? gameNow.label : null;
     draftFields().forEach(function (el) {
       if (el.id === "gameSelect") return;
       if (el.type === "checkbox") el.checked = false;
@@ -1035,6 +1058,20 @@
     if (key) {
       try {
         var raw = localStorage.getItem(key);
+        if (!raw) {
+          // One-time carry-over: keep a genuinely unsubmitted typed draft
+          // from the old namespace, but abandon old submitted copies --
+          // some hold another game's answers saved under this game's key.
+          var oldRaw = localStorage.getItem(
+            OLD_DRAFT_PREFIX + session.name + "|" + selectedGame().label);
+          if (oldRaw) {
+            var oldDraft = JSON.parse(oldRaw);
+            if (!oldDraft.submitted && draftHasTypedAnswers(oldDraft.values)) {
+              raw = oldRaw;
+              localStorage.setItem(key, oldRaw);
+            }
+          }
+        }
         if (raw) {
           var draft = JSON.parse(raw);
           Object.keys(draft.values || {}).forEach(function (id) {
@@ -1042,7 +1079,7 @@
             if (el) {
               if (el.type === "checkbox") el.checked = draft.values[id] === "1";
               else el.value = draft.values[id];
-              if (id !== "bestMetric" && id !== "weakestMetric" && id !== "focusMetric" &&
+              if (ANSWER_EXEMPT.indexOf(id) < 0 &&
                   String(draft.values[id] || "").trim() !== "") restored = true;
             }
           });
@@ -1081,12 +1118,18 @@
         var draft = JSON.parse(raw);
         localSubmitted = !!draft.submitted;
         var vals = draft.values || {};
-        localTyped = Object.keys(vals).some(function (id) {
-          if (["bestMetric","weakestMetric","focusMetric","freeVsAt","freeOpp","freeDate","noShots"].indexOf(id) >= 0) return false;
-          return String(vals[id] || "").trim() !== "";
-        });
+        localTyped = draftHasTypedAnswers(vals);
       }
     } catch (e) {}
+    // Snapshot the form so typing during the load can be told apart from
+    // whatever was restored before it (including a wrong-game local copy,
+    // which the submitted server copy must replace).
+    var formSnapshot = {};
+    draftFields().forEach(function (el) {
+      if (el.id && el.id !== "gameSelect") {
+        formSnapshot[el.id] = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value;
+      }
+    });
     $("draftNote").textContent = "Loading your submitted answers for " + game.label + "…";
     postJson(FLOW_PLAYER_RECALL, {
       passcode: livePasscode,
@@ -1097,6 +1140,7 @@
       if (!now || now.label !== game.label) return; // player switched games; stale response
       var rows = data && data.rows;
       if (!rows || !rows.length) {
+        hide($("loadSubmittedBtn"));
         $("draftNote").textContent =
           "No submitted answers found for " + game.label + ". If you already submitted this game, tell Coach.";
         return;
@@ -1107,13 +1151,20 @@
         show($("loadSubmittedBtn"));
         return;
       }
-      hide($("loadSubmittedBtn"));
-      // If the player started typing while loading, don't overwrite them.
-      var typed = false;
+      // If the player typed while loading, don't overwrite them.
+      var typedDuringLoad = false;
       draftFields().forEach(function (el) {
-        if (el.id !== "gameSelect" && el.tagName !== "SELECT" && el.type !== "checkbox" && el.value.trim() !== "") typed = true;
+        if (!el.id || el.id === "gameSelect") return;
+        var nowVal = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value;
+        if (formSnapshot[el.id] !== nowVal) typedDuringLoad = true;
       });
-      if (typed && !force) return;
+      if (typedDuringLoad && !force) {
+        $("draftNote").textContent =
+          "Draft restored — your answers were saved on this phone. (A submitted version also exists for this game.)";
+        show($("loadSubmittedBtn"));
+        return;
+      }
+      hide($("loadSubmittedBtn"));
       var row = rows[rows.length - 1];
       function setNum(id, v, blankNeg) {
         var el = $("num-" + id);
@@ -1163,6 +1214,7 @@
     }).catch(function () {
       var now = selectedGame();
       if (now && now.label === game.label) {
+        hide($("loadSubmittedBtn"));
         $("draftNote").textContent =
           "Couldn't load your submitted answers for " + game.label + ". Check your connection, then switch games and back.";
       }
@@ -1454,7 +1506,10 @@
       restoreDraft();
       loadSubmitted();
     });
-    $("playerView").addEventListener("input", saveDraft);
+    $("playerView").addEventListener("input", function (e) {
+      if (e.target && e.target.id === "gameSelect") return;
+      saveDraft();
+    });
     $("playerView").addEventListener("change", function (e) {
       if (e.target && e.target.id === "gameSelect") return;
       saveDraft();
