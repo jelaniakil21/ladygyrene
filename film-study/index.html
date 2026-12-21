@@ -439,6 +439,72 @@
     { label: "vs. Georgetown. 12-18-2026", date: "2026-12-18" }
   ];
 
+  // Did-not-play per game (no Scorecard row); excluded from coach No Answer.
+  var DNP = {
+    "vs. FLL. 11-2-2026": [
+        "Giavanna Rogers",
+        "Amelia Benjamin"
+    ],
+    "vs. FNU. 11-7-2026": [
+        "Juliette Nichols",
+        "Madison Leo",
+        "Giavanna Rogers",
+        "Amelia Benjamin",
+        "Claire Brugger",
+        "Madelyn Laird"
+    ],
+    "vs. Tampa. 11-9-2026": [
+        "Madison Leo",
+        "Giavanna Rogers",
+        "Amelia Benjamin",
+        "Talia Pellegrini"
+    ],
+    "vs. FGCU. 11-11-2026": [
+        "Giavanna Rogers",
+        "Amelia Benjamin",
+        "Talia Pellegrini"
+    ],
+    "vs. Flo Mo. 11-21-2026": [
+        "Juliette Nichols",
+        "Madison Leo",
+        "Giavanna Rogers",
+        "Lacey Dauses",
+        "Amelia Benjamin",
+        "Francesca Santacroce",
+        "Claire Brugger",
+        "Madelyn Laird"
+    ],
+    "vs. New College. 12-2-2026": [
+        "Juliette Nichols",
+        "Madison Leo",
+        "Giavanna Rogers",
+        "Lacey Dauses",
+        "Amelia Benjamin",
+        "Claire Brugger",
+        "Madelyn Laird"
+    ],
+    "vs. Warner. 12-5-2026": [
+        "Juliette Nichols",
+        "Juliette Sigurnjak",
+        "Lacey Dauses",
+        "Amelia Benjamin",
+        "Claire Brugger",
+        "Madelyn Laird"
+    ],
+    "vs. FLL. 12-12-2026": [
+        "Amelia Benjamin",
+        "Ashley Chilson"
+    ],
+    "vs. Rollins. 12-15-2026": [],
+    "vs. GSU East. 12-17-2026": [],
+    "vs. Georgetown. 12-18-2026": [
+        "Juliette Nichols",
+        "Madison Leo",
+        "Claire Brugger",
+        "Madelyn Laird"
+    ]
+};
+
   // Basketball role per player, for the Key targets. Jersey order.
   var ROSTER = [
     { name: "Juliette Nichols", jersey: 1, role: "Combo/Wing" },
@@ -1231,7 +1297,7 @@
   function renderResults(rows, mode, label) {
     var box = $("results");
     rows = dedupeRows(rows || []);
-    if (!rows.length) {
+    if (!rows.length && mode !== "game") {
       box.innerHTML = '<div class="card"><p class="muted" style="margin:0;">No answers yet for ' +
         esc(label) + ".</p></div>";
       return;
@@ -1250,6 +1316,24 @@
       rows.forEach(function (r) {
         html += rowCard(r, "#" + (r["Jersey"] || "") + " " + (r["Player Name"] || ""));
       });
+      var submittedNames = {};
+      rows.forEach(function (r) { submittedNames[String(r["Player Name"] || "").trim()] = true; });
+      var dnpNames = {};
+      (DNP[label] || []).forEach(function (n) { dnpNames[n] = true; });
+      var missing = ROSTER.filter(function (pl) { return !submittedNames[pl.name] && !dnpNames[pl.name]; });
+      html += '<div class="card"><h2>No Answer</h2>' +
+        '<p class="muted small" style="margin:0 0 8px;">' + missing.length +
+        (missing.length === 1 ? " player has" : " players have") +
+        " not submitted for " + esc(label) + ".</p>";
+      if (missing.length) {
+        html += missing.map(function (pl) {
+          return '<div style="padding:6px 0;border-top:1px solid var(--line,#d7dee8);font-weight:600;">#' +
+            pl.jersey + " " + esc(pl.name) + "</div>";
+        }).join("");
+      } else {
+        html += '<p style="margin:0;font-weight:600;">Everyone submitted.</p>';
+      }
+      html += "</div>";
     } else {
       rows.sort(function (a, b) {
         var ka = String(a["Key"] || "").slice(0, 10);
