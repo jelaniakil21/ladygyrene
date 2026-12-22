@@ -159,6 +159,9 @@
   .viewer-hint { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
     text-align: center; color: #dbe6f5; font-size: 13px; padding: 10px;
     background: rgba(10,20,40,.88); }
+
+  .scout-bar { display:block; text-align:center; text-decoration:none; font-weight:800; font-size:12px; letter-spacing:2px; text-transform:uppercase; padding:5px 4px; margin:6px 0 4px; border-radius:999px; background:rgba(200,16,46,.32); color:#7a0c1d; box-shadow:var(--shadow); }
+  .scout-bar.active { background:#c8102e; color:#fff; }
 </style>
 </head>
 <body>
@@ -173,6 +176,7 @@
     <a href="../film-study/">Film Study</a>
     <a class="active" href="./" aria-current="page">Scorecard</a>
   </nav>
+  <a class="scout-bar" href="../scout/">Scout</a>
 
   <div class="seg mode-seg" role="group" aria-label="Statistics or reference cards">
     <button type="button" id="modeStats" class="active">Key Metrics</button>
