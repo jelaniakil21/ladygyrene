@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0a1e3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lady Gyrene">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<title>Lady Gyrene — Scout</title>
+<style>
+  :root { --navy:#0a1e3f; --navy-2:#12295a; --kelly:#4cbb17; --kelly-soft:#a9e68d;
+    --ink:#16213a; --muted:#5b6579; --line:#dde1ea; --card:#ffffff; --bg:#ffffff;
+    --shadow:0 2px 10px rgba(10,30,63,.08); }
+  @media (prefers-color-scheme: dark) { :root { --ink:#eef1f8; --muted:#a7b0c4; --line:#2c3a5c; --card:#16213a; --bg:#0b1220; --shadow:0 2px 10px rgba(0,0,0,.35); } }
+  * { box-sizing:border-box; } html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-size:16px; line-height:1.45; }
+  .masthead { background:linear-gradient(160deg,var(--navy) 0%,var(--navy-2) 100%); color:#fff; border-bottom:4px solid var(--kelly); padding:22px 16px 20px; text-align:center; }
+  .masthead .school { font-size:13px; letter-spacing:.22em; text-transform:uppercase; color:var(--kelly-soft); font-weight:700; margin:0 0 4px; }
+  .masthead h1 { margin:0; font-size:26px; line-height:1.15; font-weight:800; }
+  .masthead .sub { margin:6px 0 0; font-size:14px; color:#cdd7ee; }
+  main { max-width:860px; margin:0 auto; padding:0 12px 40px; }
+  .hub-nav { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin:16px 0 4px; padding:6px; background:var(--card); border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); }
+  .hub-nav a { display:block; text-align:center; text-decoration:none; font-weight:800; font-size:14px; padding:11px 4px; border-radius:999px; color:var(--navy); white-space:nowrap; }
+  .hub-nav a.active { background:var(--kelly); color:#0c2605; }
+  @media (prefers-color-scheme: dark) { .hub-nav a { color:var(--ink); } .hub-nav a.active { color:#0c2605; } }
+  .scout-toggle { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:14px; background:var(--card); }
+  .scout-toggle button { flex:1; padding:12px 4px; background:var(--card); border:0; font-size:15px; font-weight:700; color:var(--ink); cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; }
+  .scout-toggle button.active { background:var(--kelly); color:#0c2605; }
+  .scout-card { background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:16px; margin-top:14px; overflow-wrap:break-word; }
+  .scout-card h2 { margin:0 0 8px; font-size:20px; color:var(--navy); }
+  .scout-card h3 { margin:18px 0 6px; font-size:16px; color:var(--navy); }
+  @media (prefers-color-scheme: dark) { .scout-card h2,.scout-card h3,.pers-name { color:var(--ink); } }
+  .scout-card ul { margin:6px 0; padding-left:20px; } .scout-card li { margin:5px 0; }
+  .scout-keys { background:var(--navy); color:#fff; border-radius:10px; padding:12px 14px; margin-top:16px; line-height:1.6; }
+  .pers-card { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:12px; }
+  .pers-head { display:flex; gap:12px; align-items:center; }
+  .pers-num { background:var(--navy); color:#fff; font-weight:800; font-size:20px; border-radius:10px; padding:8px 10px; min-width:58px; text-align:center; }
+  .pers-name { font-weight:800; color:var(--navy); font-size:17px; }
+  .pers-stat { color:var(--muted); font-weight:700; margin:8px 0 4px; }
+  footer { text-align:center; color:var(--muted); font-size:12.5px; margin-top:22px; }
+
+  .scout-bar { display:block; text-align:center; text-decoration:none; font-weight:800; font-size:12px; letter-spacing:2px; text-transform:uppercase; padding:5px 4px; margin:6px 0 4px; border-radius:999px; background:rgba(200,16,46,.32); color:#7a0c1d; box-shadow:var(--shadow); }
+  .scout-bar.active { background:#c8102e; color:#fff; }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <p class="school">Ave Maria University</p>
+  <h1>Lady Gyrene Scout</h1>
+  <p class="sub">Women's Basketball</p>
+</header>
+<main>
+  <nav class="hub-nav" aria-label="Lady Gyrene app">
+    <a href="../">Check-In</a>
+    <a href="../film-study/">Film Study</a>
+    <a href="../scorecard/">Scorecard</a>
+  </nav>
+  <a class="scout-bar active" href="./" aria-current="page">Scout</a>
+  <div class="scout-toggle"><button type="button" id="scoutGameBtn" class="active">One-Page Game Scout</button><button type="button" id="scoutPersBtn">Personnel Scout</button></div>
+  <div class="card scout-card" id="scoutGame">
+            <h2>Florida National — Tue Dec 22, 2:00 p.m. (Home)</h2>
+            <p>Rematch: Florida National won 55–50 on Nov 7. They are 6–5, score 62.5 and allow 61.4, shoot 25.7% from three, turn it over 21.5 times a game, and get outrebounded by 6.9 a game. No star to erase — nobody averages over 8.4 points — so this is won on the glass, ball security, and paint touches.</p>
+            <h3>Keys to Victory</h3><ul>
+            <li><b>Win the glass big.</b> Opponents average 44.6 rebounds and 16.2 offensive rebounds against them. Finish second chances.</li>
+            <li><b>Take care of the ball.</b> They steal it 12.1 times a game. Ball security flips the rematch.</li>
+            <li><b>Make them score over the zone.</b> 25.7% from three as a team. Pack it in, protect the paint, live with contested threes.</li>
+            <li><b>Force their turnovers without gambling.</b> 21.5 a game — solid zone pressure and active hands; do not break shape chasing steals.</li></ul>
+            <h3>Offensive Focus</h3><ul>
+            <li>Paint first: Laker Cut, Pass &amp; Cut, dribble handoffs downhill. Opponents get 18.4 FTA/game against them — attack and get to the line.</li>
+            <li>Crash the weak side every shot. Their defensive rebounding is the weakness.</li>
+            <li>Strong with the ball vs. <b>#23 Vales</b> (2.5 steals/game) and <b>#12 Gonzalez</b> (1.9) — pass fake, meet passes, no lazy reversals.</li>
+            <li>Post touches and kick-outs; shoot threes off paint touches, not early-clock dribble threes.</li></ul>
+            <h3>Defensive Focus</h3><ul>
+            <li>2–3 zone, compact: top guards pinch at the nail on <b>#23 Vales</b> (8.4 points a game, 3.2 assists). Make her a scorer over length, not a passer.</li>
+            <li>X5 owns the paint vs. <b>#10 De Gracia</b> (8.0 points a game, 51% FG); box out <b>#33 Quintero</b>.</li>
+            <li>Short closeouts, high hand: only <b>#1 Cifuentes</b> (<b>36%</b>) and <b>#13 Gonano</b> (<b>38%</b>, low volume) are above 33% from three.</li>
+            <li>Fight over ball screens near the three-point line; help from the nail, never off #1 Cifuentes/#13 Gonano. Finish possessions on the glass.</li></ul>
+            <div class="scout-keys"><b>Keys in numbers:</b> Ave Maria 15+ offensive rebounds • Ave Maria ≤16 turnovers • Florida National ≥20 turnovers • Florida National ≤5 made threes • Ave Maria 18+ FTA • #10 De Gracia ≤8 points</div>
+            <p>Stats: Florida National official cumulative through Dec 18 (11 games).</p>
+          </div>
+          <div class="card scout-card" id="scoutPers" style="display:none">
+            <h2>Florida National Personnel — Dec 22</h2>
+            <p>Top 5 contributors by scoring — nobody over 8.4 points a game. Driver = scores in the paint and at the free-throw line. Threat = their best options. Impact = next level down.</p>
+            <div class="pers-card"><div class="pers-head"><div class="pers-num">#23</div><div><div class="pers-name">#23 Samantha Vales · G</div><div>Driver (Threat)</div></div></div><p class="pers-stat">8.4 points · 2.8 rebounds · 3.2 assists a game · FG 33% · 3FG 28% · FT 62%</p><ul><li>Creator — team-high assists and steals (2.5); most threes taken (13-47). 3.7 turnovers/game — pressure her decisions.</li><li><b>Keys to Defend (2-3 Zone):</b> X1/X2 fight over ball screens, pinch at the nail. Make #23 Vales a scorer over length, not a passer; concede contested pull-up three. Active hands.</li></ul></div><div class="pers-card"><div class="pers-head"><div class="pers-num">#10</div><div><div class="pers-name">#10 Maria De Gracia · F</div><div>Driver (Threat)</div></div></div><p class="pers-stat">8.0 points · 4.7 rebounds · 0.8 assists a game · FG 51% · 3FG — · FT 78%</p><ul><li>Interior finisher — no three-point threat (0-1), 1.6 OREB/game. Efficient at rim and line in 18.2 MPG.</li><li><b>Keys to Defend (2-3 Zone):</b> X5/middle owns her — ball-side block, named box-out. Help off freely, pack paint; stunt on high-post catch, recover out. Wall up, no foul.</li></ul></div><div class="pers-card"><div class="pers-head"><div class="pers-num">#12</div><div><div class="pers-name">#12 Ziul Gonzalez · G</div><div>Driver (Impact)</div></div></div><p class="pers-stat">7.9 points · 2.1 rebounds · 2.1 assists a game · FG 38% · 3FG 22% · FT 71%</p><ul><li>Second creator, 1.9 steals/game — strong with ball against her. Below-average three (7-32).</li><li><b>Keys to Defend (2-3 Zone):</b> Close short, contain drive; fight over screens. Help from the nail, concede her three. Meet passes — she jumps lanes.</li></ul></div><div class="pers-card"><div class="pers-head"><div class="pers-num">#21</div><div><div class="pers-name">#21 Adaya Montalvo · G</div><div>Driver (Impact)</div></div></div><p class="pers-stat">6.7 points · 4.4 rebounds · 2.2 assists a game · FG 36% · 3FG 13% · FT 74%</p><ul><li>Rebounding guard, gets to line (17-23 FT). Will not punish help from three (3-24).</li><li><b>Keys to Defend (2-3 Zone):</b> Help off #21 Montalvo — pack the nail and paint. Box out — tops own FT-line rebounds. Wall up, no reach-in fouls.</li></ul></div><div class="pers-card"><div class="pers-head"><div class="pers-num">#33</div><div><div class="pers-name">#33 Karla Quintero · C</div><div>Driver (Impact)</div></div></div><p class="pers-stat">5.7 points · 3.5 rebounds · 0.6 assists a game · FG 48% · 3FG — · FT 41%</p><ul><li>Bench interior scorer in 12.2 MPG, 1.3 OREB/game. Poor FT shooter — foul beats a layup.</li><li><b>Keys to Defend (2-3 Zone):</b> Be physical on box-out — X5 and wings find #33 Quintero first. Help off, pack paint; pinch only on cutters to rim.</li></ul></div><div class="scout-keys" style="margin-top:14px"><b>KEYS TO WIN</b><br>Balanced team, no star: win the glass, protect the ball vs #23 Vales/#12 Gonzalez, paint touches and 18+ FTA. Compact 2-3: X5/middle owns paint, nail help on #23 Vales, fight over screens, stunt and recover on high-post entry. Stay home only on #1 Cifuentes and #13 Gonano — help off everyone else, box out as five.</div>
+            <p><b>Also watch the shooters:</b> #1 Cifuentes (5.4 points a game, <b>36%</b> from three) and #13 Gonano (3.0 points a game, <b>38%</b> from three) — stay home on both, no help off them.</p><p>Stats: Florida National official cumulative through Dec 18, 2026 (11 games, 6-5).</p>
+          
+  <footer>Lady Gyrene · Scout</footer>
+</main>
+<script>
+(function () {
+  var gameBtn = document.getElementById('scoutGameBtn');
+  var persBtn = document.getElementById('scoutPersBtn');
+  var game = document.getElementById('scoutGame');
+  var pers = document.getElementById('scoutPers');
+  function show(personnel) {
+    game.style.display = personnel ? 'none' : '';
+    pers.style.display = personnel ? '' : 'none';
+    gameBtn.classList.toggle('active', !personnel);
+    persBtn.classList.toggle('active', personnel);
+  }
+  gameBtn.addEventListener('click', function () { show(false); });
+  persBtn.addEventListener('click', function () { show(true); });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      regs.forEach(function (reg) {
+        if (reg.scope.endsWith('/scout/')) reg.unregister();
+      });
+    }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
