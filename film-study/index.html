@@ -193,6 +193,9 @@
     border-radius: 12px; padding: 12px 14px; font-size: 15px; margin-top: 14px; line-height: 1.4;
   }
   .alert.error { background: var(--error-bg); color: var(--error-ink); }
+
+  .scout-bar { display:block; text-align:center; text-decoration:none; font-weight:800; font-size:12px; letter-spacing:2px; text-transform:uppercase; padding:5px 4px; margin:6px 0 4px; border-radius:999px; background:rgba(200,16,46,.32); color:#7a0c1d; box-shadow:var(--shadow); }
+  .scout-bar.active { background:#c8102e; color:#fff; }
 </style>
 </head>
 <body>
@@ -207,6 +210,7 @@
     <a class="active" href="./" aria-current="page">Film Study</a>
     <a href="../scorecard/">Scorecard</a>
   </nav>
+  <a class="scout-bar" href="../scout/">Scout</a>
 
   <!-- Sign in -->
   <section id="signinView">
@@ -1598,8 +1602,8 @@
   document.addEventListener("DOMContentLoaded", init);
   // ---------- Coach notes (shared, read-only here) ----------
   // ===== PASTE THE "Gyrene - Coach Notes" FLOW URL ON THE NEXT LINE =====
-  const COACH_NOTES_FLOW_URL = "https://default7f4bc07bd9b543c4a1d6bce6601879.73.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/16/w";
-  function coachNotesConnected() { return COACH_NOTES_FLOW_URL && COACH_NOTES_FLOW_URL.indexOf("PASTE_") !== 0; }
+  const https://default7f4bc07bd9b543c4a1d6bce6601879.73.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/16/workflows/96269e085e354b2a9204a4ad6404ee01/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=5khUsD8BUeo_hGkAI9GTWaIXFQKaxWEMuOlMjXJw88c = "https://default7f4bc07bd9b543c4a1d6bce6601879.73.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/16/w";
+  function coachNotesConnected() { return https://default7f4bc07bd9b543c4a1d6bce6601879.73.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/16/workflows/96269e085e354b2a9204a4ad6404ee01/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=5khUsD8BUeo_hGkAI9GTWaIXFQKaxWEMuOlMjXJw88c && https://default7f4bc07bd9b543c4a1d6bce6601879.73.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/16/workflows/96269e085e354b2a9204a4ad6404ee01/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=5khUsD8BUeo_hGkAI9GTWaIXFQKaxWEMuOlMjXJw88c.indexOf("PASTE_") !== 0; }
   function coachNotesEls() {
     return isCoach(session)
       ? { status: $("coachNotesStatusCoach"), list: $("coachNotesListCoach"), prompt: $("coachNotesPromptCoach"),
@@ -1640,7 +1644,7 @@
     if (!code) { els.status.textContent = ""; show(els.prompt); return; }
     hide(els.prompt);
     els.status.textContent = "Loading coach notes\u2026";
-    postJson(COACH_NOTES_FLOW_URL, { passcode: code, action: "list" }).then(function (data) {
+    postJson(https://default7f4bc07bd9b543c4a1d6bce6601879.73.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/16/workflows/96269e085e354b2a9204a4ad6404ee01/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=5khUsD8BUeo_hGkAI9GTWaIXFQKaxWEMuOlMjXJw88c, { passcode: code, action: "list" }).then(function (data) {
       if (!data || !data.found) { els.status.textContent = "Coach notes could not load (passcode not accepted)."; return; }
       els.status.textContent = "";
       renderCoachNotes(data.notes || []);
