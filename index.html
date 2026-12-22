@@ -278,7 +278,10 @@
       @media (prefers-color-scheme: dark) { .hub-nav a { color: var(--ink); } .hub-nav a.active { color: #0c2605; } }
       #noCheckins, #allIn { color: #cdd7ee; }
       footer { text-align: center; color: #a7b0c4; font-size: 12.5px; margin-top: 26px; }
-    </style>
+    
+  .scout-bar { display:block; text-align:center; text-decoration:none; font-weight:800; font-size:12px; letter-spacing:2px; text-transform:uppercase; padding:5px 4px; margin:6px 0 4px; border-radius:999px; background:rgba(200,16,46,.32); color:#7a0c1d; box-shadow:var(--shadow); }
+  .scout-bar.active { background:#c8102e; color:#fff; }
+</style>
   </head>
   <body>
     <header class="masthead">
@@ -293,6 +296,7 @@
         <a href="film-study/">Film Study</a>
         <a href="scorecard/">Scorecard</a>
       </nav>
+      <a class="scout-bar" href="scout/">Scout</a>
       <!-- Session bar (shown when signed in) -->
       <div id="sessionBar" class="sessionbar hidden">
         <div>
