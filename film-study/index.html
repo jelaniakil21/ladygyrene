@@ -365,6 +365,17 @@
       <div id="submitError" class="error hidden"></div>
       <div id="submitSuccess" class="success hidden"></div>
     </div>
+
+    <div class="card" id="coachNotesCard">
+      <h2>Coach notes for you</h2>
+      <p class="muted small" id="coachNotesStatus"></p>
+      <div id="coachNotesPrompt" class="hidden">
+        <label for="coachNotesPass">Enter your passcode once to load coach notes</label>
+        <input id="coachNotesPass" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" placeholder="••••">
+        <button id="coachNotesPassBtn" class="btn secondary" type="button">Load coach notes</button>
+      </div>
+      <div id="coachNotesList"></div>
+    </div>
   </section>
 
   <!-- Coach -->
@@ -409,6 +420,17 @@
     </div>
 
     <div id="results"></div>
+
+    <div class="card" id="coachNotesCardCoach">
+      <h2>Coach notes</h2>
+      <p class="muted small" id="coachNotesStatusCoach"></p>
+      <div id="coachNotesPromptCoach" class="hidden">
+        <label for="coachNotesPassCoach">Enter your passcode once to load coach notes</label>
+        <input id="coachNotesPassCoach" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" placeholder="••••">
+        <button id="coachNotesPassCoachBtnCoach" class="btn secondary" type="button">Load coach notes</button>
+      </div>
+      <div id="coachNotesListCoach"></div>
+    </div>
   </section>
 
 </main>
@@ -706,6 +728,7 @@
       restoreDraft();
       loadSubmitted();
     }
+    loadCoachNotes();
     window.scrollTo(0, 0);
   }
 
@@ -1573,6 +1596,68 @@
   }
 
   document.addEventListener("DOMContentLoaded", init);
+  // ---------- Coach notes (shared, read-only here) ----------
+  // ===== PASTE THE "Gyrene - Coach Notes" FLOW URL ON THE NEXT LINE =====
+  const COACH_NOTES_FLOW_URL = "https://default7f4bc07bd9b543c4a1d6bce6601879.73.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/16/w";
+  function coachNotesConnected() { return COACH_NOTES_FLOW_URL && COACH_NOTES_FLOW_URL.indexOf("PASTE_") !== 0; }
+  function coachNotesEls() {
+    return isCoach(session)
+      ? { status: $("coachNotesStatusCoach"), list: $("coachNotesListCoach"), prompt: $("coachNotesPromptCoach"),
+          pass: $("coachNotesPassCoach"), btn: $("coachNotesPassBtnCoach") }
+      : { status: $("coachNotesStatus"), list: $("coachNotesList"), prompt: $("coachNotesPrompt"),
+          pass: $("coachNotesPass"), btn: $("coachNotesPassBtn") };
+  }
+  function renderCoachNotes(notes) {
+    var els = coachNotesEls(); if (!els.list) return;
+    els.list.innerHTML = "";
+    if (!notes.length) {
+      var p = document.createElement("p"); p.className = "muted small";
+      p.textContent = "No coach notes for you yet."; els.list.appendChild(p); return;
+    }
+    notes.slice().sort(function (a, b) { return Date.parse(b.CreatedAt) - Date.parse(a.CreatedAt); })
+      .forEach(function (n) {
+        var div = document.createElement("div"); div.className = "card";
+        var when = new Date(n.CreatedAt);
+        var head = document.createElement("p"); head.className = "muted small";
+        head.textContent = (isNaN(when) ? "" : when.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) +
+          " \u00b7 " + when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " \u00b7 ") +
+          (n.Author || "Coach") + (n.Player ? " \u00b7 " + n.Player : "");
+        var game = document.createElement("p"); game.className = "muted small";
+        game.textContent = (n.Game || "") + (n.Timestamp ? " \u00b7 " + n.Timestamp : "");
+        var body = document.createElement("p"); body.textContent = n.Note || "";
+        div.appendChild(head); div.appendChild(game); div.appendChild(body);
+        els.list.appendChild(div);
+      });
+  }
+  function loadCoachNotes() {
+    if (!session) return;
+    var els = coachNotesEls(); if (!els.status) return;
+    if (!coachNotesConnected()) {
+      els.status.textContent = "Coach notes are not connected yet.";
+      hide(els.prompt); return;
+    }
+    var code = livePasscode || (isCoach(session) ? loadCoachPasscode() : null);
+    if (!code) { els.status.textContent = ""; show(els.prompt); return; }
+    hide(els.prompt);
+    els.status.textContent = "Loading coach notes\u2026";
+    postJson(COACH_NOTES_FLOW_URL, { passcode: code, action: "list" }).then(function (data) {
+      if (!data || !data.found) { els.status.textContent = "Coach notes could not load (passcode not accepted)."; return; }
+      els.status.textContent = "";
+      renderCoachNotes(data.notes || []);
+    }).catch(function () { els.status.textContent = "Coach notes could not load (no connection)."; });
+  }
+  ["coachNotesPassBtn", "coachNotesPassBtnCoach"].forEach(function (id) {
+    var btn = $(id); if (!btn) return;
+    btn.addEventListener("click", function () {
+      var els = coachNotesEls();
+      var code = (els.pass.value || "").trim();
+      if (!/^\d{4}$/.test(code)) { els.status.textContent = "Enter your 4-digit passcode."; return; }
+      livePasscode = code; // memory only for players; never saved to this device
+      els.pass.value = "";
+      loadCoachNotes();
+    });
+  });
+
 })();
 </script>
 <script>
