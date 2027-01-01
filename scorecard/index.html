@@ -600,6 +600,52 @@ function ffFmt(v,suffix){ return v===null||v===undefined ? "—" : Number(v).toF
             ". Read the factors top-down: eFG% first, then turnovers, then the glass, then the line.</p>";
           if(!g.oppF) html+="<p class='muted small'>Opponent team line was not captured for this game, so Ave Maria is compared with our 15-game season average and OREB is shown as a count. No opponent numbers are guessed.</p>";
           html+="<p class='muted small'>Ave Maria totals summed from player rows in the workbook.</p></div>";
+          /* Defensive mirror — identical both apps */
+          var DEF_SEASON={efg:47.4,tov:20.9,drebPct:64.4,ftr:19.6};
+          var DEF_COUNT=[[7, 1, 14], [4, 4, 13], [14, 6, 16], [5, 5, 12], [11, 3, 19], [13, 3, 20], [11, 1, 5], [4, 0, 13], [8, 5, 18], [8, 0, 24], [5, 0, 15], [15, 2, 20], [12, 2, 19], [10, 3, 31], [15, 1, 24]];
+          var DEF_COUNT_AVG={stl:9.5,blk:2.4,pf:17.5};
+          var defIdx=SUMMARY_DATA.games.indexOf(g);
+          var dc=DEF_COUNT[defIdx]||[null,null,null];
+          var defRows=[
+            ["Opp eFG% allowed (40) — lower wins",g.oppF?g.oppF.efg:null,DEF_SEASON.efg,-1],
+            ["Opp TOV% forced (25) — higher wins",g.oppF?g.oppF.tov:null,DEF_SEASON.tov,1],
+            ["DREB% (20) — higher wins",g.oppF?Math.round((100-g.oppF.orebPct)*10)/10:null,DEF_SEASON.drebPct,1],
+            ["Opp FT Rate% allowed (15) — lower wins",g.oppF?g.oppF.ftr:null,DEF_SEASON.ftr,-1]
+          ];
+          html+="<h3>Defense — the mirror four factors</h3>";
+          html+="<p class='muted small'>Same weights, flipped: what we allowed. Edge is against our season defensive average from the 6 games with a captured opponent line (eFG% allowed 47.4 · TOV% forced 20.9 · DREB% 64.4 · FT Rate% allowed 19.6).</p>";
+          html+="<table class='ff-table'><tr><th>Defensive factor</th><th>This game</th><th>Season avg</th><th>Edge</th></tr>";
+          var defEdges=[];
+          defRows.forEach(function(r){
+            var a=r[1],b=r[2],edge="—",cls="";
+            if(a!==null&&a!==undefined){
+              var diff=(a-b)*r[3]; defEdges.push({name:r[0],diff:diff,weight:parseInt(r[0].match(/\((\d+)\)/)[1],10)});
+              if(Math.abs(diff)<0.05)edge="Even";
+              else if(diff>0){edge="Ave Maria +"+diff.toFixed(1);cls="ff-win";}
+              else{edge="Below avg "+Math.abs(diff).toFixed(1);cls="ff-lose";}
+            }
+            html+="<tr><td>"+r[0]+"</td><td>"+(a===null?"—":ffFmt(a,"%"))+"</td><td>"+ffFmt(b,"%")+"</td><td class='"+cls+"'>"+edge+"</td></tr>";
+          });
+          html+="</table>";
+          html+="<p><b>Counting stats:</b> STL "+dc[0]+" (season avg "+DEF_COUNT_AVG.stl+") · BLK "+dc[1]+" (avg "+DEF_COUNT_AVG.blk+") · PF "+dc[2]+" (avg "+DEF_COUNT_AVG.pf+")</p>";
+          html+="<div class='ff-analysis'><h3>What decided it defensively</h3>";
+          if(g.oppF){
+            var dwon=defEdges.filter(function(e){return e.diff>0.05;}), dlost=defEdges.filter(function(e){return e.diff<-0.05;});
+            var dswing=defEdges.slice().sort(function(x,y){return Math.abs(y.diff)*y.weight-Math.abs(x.diff)*x.weight;})[0];
+            html+="<p>Defense beat our season average in <b>"+dwon.length+" of "+defEdges.length+"</b> factors"+
+              (dwon.length?" — "+dwon.map(function(e){return e.name.split(" (")[0];}).join(", "):"")+
+              (dlost.length?"; below average in "+dlost.map(function(e){return e.name.split(" (")[0];}).join(", "):"")+".</p>";
+            if(dswing) html+="<p><b>Biggest defensive swing: "+dswing.name.split(" (")[0]+"</b> — "+(dswing.diff>0?"better":"worse")+" than our season average by "+Math.abs(dswing.diff).toFixed(1)+" points in the factor weighted "+dswing.weight+". "+
+              (dswing.name.indexOf("Opp eFG")===0?"Shot quality allowed decides defense first: contest without fouling, finish the possession.":
+               dswing.name.indexOf("Opp TOV")===0?"Pressure at the nail and in the gaps took possessions away before a shot.":
+               dswing.name.indexOf("DREB")===0?"One shot and done — or second chances given back on the glass.":
+               "Free throws allowed per shot attempt — defending without sending them to the line.")+"</p>";
+            html+="<p>We allowed "+Number(g.oppF.ppp).toFixed(2)+" points per possession. Read defense top-down: shots allowed, turnovers forced, glass, line.</p>";
+          } else {
+            html+="<p>Opponent team line was not captured for this game, so defensive factors cannot be calculated — the season averages above (from the 6 captured games) are the reference, and nothing is guessed. What we know: "+dc[0]+" steals, "+dc[1]+" blocks, "+dc[2]+" fouls against season averages of "+DEF_COUNT_AVG.stl+" / "+DEF_COUNT_AVG.blk+" / "+DEF_COUNT_AVG.pf+".</p>";
+          }
+          html+="</div>";
+
           body.innerHTML=html;
         }
         
